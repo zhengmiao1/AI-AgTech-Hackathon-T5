@@ -67,9 +67,9 @@ EOF
 
 ### 2. API Key
 
-The test reads `GEMINI_API_KEY` from the environment and falls back to the value hardcoded in `GeminiPipelineTests.swift`. No extra setup needed for local runs.
+The tests that call Gemini read `GEMINI_API_KEY` from the environment and are skipped if it is not set. Never commit a key.
 
-To override:
+In Xcode, set it in Scheme → Test → Arguments → Environment Variables. In a shell:
 ```bash
 export GEMINI_API_KEY=your_key_here
 ```
@@ -223,7 +223,7 @@ Retry delays use exponential backoff (15s → 30s → 60s → 120s, capped) or t
 |---------|-------|-----|
 | `Test skipped: data_samples_5.json 不存在` | Missing test data | Run the Prerequisites step above |
 | `Gemini HTTP 400` | Bad request body | Check `GeminiAnalysisService.buildRequestBody` |
-| `Gemini HTTP 403` | Invalid API key | Set `GEMINI_API_KEY` env var or update fallback in test file |
+| `Gemini HTTP 403` | Invalid API key | Set the `GEMINI_API_KEY` env var to a valid key |
 | `Could not parse Gemini response` | Model returned non-JSON | Check raw response printed by `[Gemini] ✗` |
 | Test times out | Slow network or large images | Run Test 0 first to confirm data loads; try Test 1 alone |
 | `No such module 'XCTest'` in IDE | SourceKit false positive | Ignore — compiles fine in Xcode |
