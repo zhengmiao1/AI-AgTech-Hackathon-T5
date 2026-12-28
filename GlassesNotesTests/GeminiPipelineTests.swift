@@ -15,11 +15,15 @@ final class GeminiPipelineTests: XCTestCase {
 
     // MARK: - 配置
 
-    // Fix: read API key from environment variable; fall back to local dev value.
+    // Never hardcode a key here: this repository is public.
     // Set GEMINI_API_KEY in Xcode Scheme → Test → Arguments → Environment Variables.
     private var apiKey: String {
-        ProcessInfo.processInfo.environment["GEMINI_API_KEY"]
-            ?? "AIzaSyDVsBCmz4anSWV8Wkim6HR-7Kfc1dtfyh8"
+        get throws {
+            guard let key = ProcessInfo.processInfo.environment["GEMINI_API_KEY"], !key.isEmpty else {
+                throw XCTSkip("GEMINI_API_KEY is not set")
+            }
+            return key
+        }
     }
 
     // Model override: set GEMINI_MODEL env var to switch without editing code.
@@ -166,7 +170,7 @@ final class GeminiPipelineTests: XCTestCase {
         }
 
         print("\n[Gemini ping] model=\(model)  image=\(first.imageData?.count ?? 0) bytes")
-        let service = GeminiAnalysisService(apiKey: apiKey, model: model)
+        let service = try GeminiAnalysisService(apiKey: apiKey, model: model)
         let result = try await withRetry {
             try await service.analyzeSingle(
                 note:      first.note,
@@ -214,7 +218,7 @@ final class GeminiPipelineTests: XCTestCase {
     // MARK: - Test 1：图片理解 + notes 分析（Step 1）
 
     func test_Step1_AnalyzeJSON() async throws {
-        let service = AnalysisService(apiKey: apiKey, model: model)
+        let service = try AnalysisService(apiKey: apiKey, model: model)
 
         print("\n── Step 1: 逐条分析（图片 + notes）──")
         let rows = try await withRetry {
@@ -243,13 +247,13 @@ final class GeminiPipelineTests: XCTestCase {
     // MARK: - Test 2：LLM 分类（Step 2）
 
     func test_Step2_Classify() async throws {
-        let analysisService = AnalysisService(apiKey: apiKey, model: model)
+        let analysisService = try AnalysisService(apiKey: apiKey, model: model)
         let rows = try await withRetry {
             try await analysisService.analyzeJSON(jsonURL: Self.data5URL)
         }
 
         let maxCats = max(1, Int(Double(rows.count) * 0.4))
-        let llmService = LLMCategorizationService(apiKey: apiKey, model: model)
+        let llmService = try LLMCategorizationService(apiKey: apiKey, model: model)
         let groups = try await withRetry {
             try await llmService.classify(rows: rows, maxCategories: maxCats)
         }
@@ -280,7 +284,7 @@ final class GeminiPipelineTests: XCTestCase {
         )
 
         // Step 1
-        let analysisService = AnalysisService(apiKey: apiKey, model: model)
+        let analysisService = try AnalysisService(apiKey: apiKey, model: model)
         let rows = try await withRetry {
             try await analysisService.analyzeJSON(jsonURL: Self.data5URL) { idx, total in
                 print("  Step1 [\(idx)/\(total)]")
@@ -293,7 +297,7 @@ final class GeminiPipelineTests: XCTestCase {
 
         // Step 2
         let maxCats = max(1, Int(Double(rows.count) * 0.4))
-        let llmService = LLMCategorizationService(apiKey: apiKey, model: model)
+        let llmService = try LLMCategorizationService(apiKey: apiKey, model: model)
         let groups = try await withRetry {
             try await llmService.classify(rows: rows, maxCategories: maxCats)
         }
